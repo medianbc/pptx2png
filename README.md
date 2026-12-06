@@ -45,6 +45,18 @@ Create `bot/config.ini` and/or `obs_local/config.ini` for credentials. Both
 applications also accept the legacy root-level `config.ini` during the
 configuration transition. Do not commit credentials.
 
+To route Telegram Bot API calls and Telegram file downloads through a proxy,
+add these settings to the existing `[Telegram]` section of the bot's `config.ini`:
+
+```ini
+TELEGRAM_PROXY_MODE=proxy
+TELEGRAM_PROXY_URL=http://127.0.0.1:7897
+```
+
+Install the updated `bot/requirements.txt` in the bot's Python environment and
+restart the bot. The default mode is `direct`. Proxy mode also accepts
+`socks4://` and `socks5://` URLs. Yandex Disk uses its own HTTP session.
+
 ## Documentation
 
 - [Project architecture](ARCHITECTURE.md)
