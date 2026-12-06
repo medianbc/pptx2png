@@ -18,6 +18,7 @@ from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 import aiohttp
 
+from .telegram_transport import create_telegram_session, read_telegram_proxy_url
 from .user_manager import UserManager
 from .handlers import router, task_lock_manager
 from .folder_setup import folder_setup_loop
@@ -63,6 +64,7 @@ def setup_environment():
     try:
         bot_token = config.get("Telegram", "BOT_TOKEN").strip()
         admin_id = int(config.get("Telegram", "ADMIN_ID").strip())
+        telegram_proxy_url = read_telegram_proxy_url(config)
     except Exception as e:
         print(f"❌ Ошибка в config.ini: {e}", file=sys.stderr)
         sys.exit(1)
@@ -205,6 +207,7 @@ def setup_environment():
         "script_dir": script_dir,
         "env_name": env_name,
         "bot_token": bot_token,
+        "telegram_proxy_url": telegram_proxy_url,
         "admin_id": admin_id,
         "shm_dir": shm_dir,
         "log_dir": log_dir,
@@ -324,7 +327,10 @@ async def cleanup_loop(shm_dir: Path, interval: int = 300, max_age: int = 7200):
 # ==========================================
 
 def create_bot_and_dispatcher(cfg: dict):
-    bot = Bot(token=cfg["bot_token"])
+    bot = Bot(
+        token=cfg["bot_token"],
+        session=create_telegram_session(cfg.get("telegram_proxy_url")),
+    )
     dp = Dispatcher()
 
     user_mgr = UserManager(admin_id=cfg["admin_id"], base_dir=Path(cfg["script_dir"]))
@@ -470,6 +476,7 @@ async def main():
     logging.info(f"📁 Окружение: {cfg['env_name']}")
     logging.info(f"💾 RAM-диск: {cfg['shm_dir']}")
     logging.info(f"📄 Логи: {cfg['log_dir']}")
+    logging.info("Telegram API: %s", "proxy" if cfg["telegram_proxy_url"] else "direct")
 
     bot, dp, user_mgr, http_session = create_bot_and_dispatcher(cfg)
     folder_setup_task = None
