@@ -18,8 +18,19 @@ fi
 # Параметры SHM и логов
 if [ -n "$2" ]; then
     SHM_DIR="$2"
-else
-    SHM_DIR=${SHM_DIR:-"/dev/shm/pptx2png_tasks/$ENV_NAME"}
+elif [ -z "$SHM_DIR" ]; then
+    shm_root=/dev/shm/pptx2png_tasks
+    shm_candidate="$shm_root/$ENV_NAME"
+    if { [ -d "$shm_candidate" ] && [ ! -w "$shm_candidate" ]; } ||
+       { [ ! -d "$shm_candidate" ] && [ -d "$shm_root" ] && [ ! -w "$shm_root" ]; }; then
+        shm_root="/dev/shm/pptx2png_tasks-$UID"
+    fi
+    SHM_DIR="$shm_root/$ENV_NAME"
+fi
+
+if [ "$1" = "runtime-dir" ]; then
+    printf '%s\n' "$SHM_DIR"
+    exit 0
 fi
 
 LOG_DIR="$SHM_DIR/logs"
@@ -186,7 +197,7 @@ stop_legacy_process() {
 # --------------------------------------------
 cmd_start() {
     echo "🚀 Запуск бота ($ENV_NAME)..."
-    mkdir -p "$LOG_DIR"
+    mkdir -p "$LOG_DIR" || return 1
     chmod 775 "$SHM_DIR" 2>/dev/null || true
     chmod 775 "$LOG_DIR" 2>/dev/null || true
 
@@ -392,7 +403,7 @@ case "$1" in
         cmd_clear_logs
         ;;
     *)
-        echo "📋 Использование: $0 {start|stop|restart|status|logs|debug-logs|clear-logs} [кастомный_shm]"
+        echo "📋 Использование: $0 {start|stop|restart|status|logs|debug-logs|clear-logs|runtime-dir} [кастомный_shm]"
         exit 1
         ;;
 esac
