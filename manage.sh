@@ -5,6 +5,18 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
 BOT_MODULE="bot"
 LEGACY_BOT_SCRIPT="$PROJECT_DIR/bot.py"
 ENV_NAME=$(basename "$PROJECT_DIR")
+# The production service calls this script once to start its child process.
+if [[ "$PROJECT_DIR" == "/home/pi/app/pptx2png/prod" &&
+      -f "$HOME/.config/systemd/user/pptx2png.service" &&
+      "${PPTX2PNG_SYSTEMD_START:-}" != 1 ]]; then
+    case "$1" in
+        start|stop|restart)
+            export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$UID}"
+            exec systemctl --user "$1" pptx2png.service
+            ;;
+    esac
+fi
+
 
 # Определяем Python
 if [ -x "$PROJECT_DIR/.venv/bin/python3" ]; then
